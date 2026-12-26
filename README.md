@@ -1,137 +1,58 @@
 # Adaptive Context Selection for Repository-Level LLM-Based Automated Code Review
 
-## Author
-Burhan Uddin Rana
+**Burhan Uddin Rana | MSc Computer Science and Technology | Ulster University**
 
-MSc Computer Science and Technology  
-Ulster University, Birmingham Campus, United Kingdom
+## Overview
 
-## Project Overview
+This MSc research prototype compares context allocation policies for repository-level LLM automated code review using SWRBench (1,000 PRs across 12 Python repositories, 500 positive and 500 negative). The split is stratified (seed 42): 800 development and 200 held-out PRs. The four policies share a 10,000-character context ceiling and file-balanced hunk selection:
 
-This research investigates adaptive context selection for repository-level automated code review using Large Language Models (LLMs). The system explores how different context allocation strategies influence code review effectiveness and computational efficiency.
+- B1: Diff Only
+- B2: Fixed Balanced
+- B3: Diff First
+- P1: Adaptive V2
 
-## Research Objectives
+Reviewer: gemini-3.5-flash-lite (temperature 0, 4,096 max output tokens). Evaluator: gemini-3.1-flash-lite (temperature 0, 32,768 max output tokens). The benchmark evaluator uses reference evidence after review generation.
 
-- Develop a repository-level automated code review pipeline.
-- Retrieve relevant historical repository context.
-- Implement and compare four context selection strategies.
-- Evaluate review effectiveness and input token consumption.
-- Investigate the limitations of adaptive context allocation.
+## Results
 
-## Dataset
+The held-out experiment prepared all 800 context packages, generated 799 reviews and obtained 798 valid evaluations. Joint exclusion of two incomplete positive PRs left 198 matched PRs (98 positive, 100 negative) and 792 strategy observations.
 
-The project uses SWRBench, containing:
+| Strategy | Accuracy | F1 | Mean reviewer input tokens |
+|---|---:|---:|---:|
+| B1 Diff Only | 56.06% | 48.52% | 1,183.48 |
+| B2 Fixed Balanced | 55.56% | 45.68% | 1,854.95 |
+| B3 Diff First | 53.03% | 32.12% | 3,014.76 |
+| P1 Adaptive V2 | 55.56% | 34.33% | 2,970.19 |
 
-- 1,000 pull requests
-- 12 Python repositories
-- 500 issue-positive instances
-- 500 issue-negative instances
-- 800 development instances
-- 200 held-out instances
+P1 has the highest observed precision (63.89%) but only 23.47% recall. None of the three paired accuracy comparisons with P1 was significant at the 0.05 level. This does not establish equivalence. B3 and P1 had identical context strings for 152/198 matched PRs, of which 10 produced differing classifications. B1 and B3 selected identical diff context for all 200 prepared PRs. The implemented adaptive policy does not demonstrate a general quality–efficiency advantage. Independent human evaluation and controlled component ablations were not completed.
 
-Dataset source:
-https://github.com/ZZR0/SWRench
+## Archived aggregate evidence
 
-## Implemented Context Selection Strategies
+The checked-in `results/` directory contains the aggregate pilot and held-out metric tables, paired comparisons and held-out figures. Individual PR records, source text, benchmark manifests, raw prompts and responses are deliberately kept out of this update. The offline notebook requires the six local evidence files listed below; the aggregate CSVs alone are not sufficient to rerun it.
 
-1. B1 - Diff Only
-2. B2 - Fixed Balanced
-3. B3 - Diff First
-4. P1 - Adaptive V2
+## Setup and reproduction
 
-The strategies operate under a shared character-based context budget.
+The development environment used Python 3.11.4, Git, VS Code, Jupyter and a local virtual environment. Select the project environment in VS Code, then install the dependencies recorded in `requirements.txt`. No API key belongs in version control.
 
-## Technologies
+**Offline results reproduction:** place the six original evidence files in the local ignored `outputs/` directory:
 
-- Python 3.11.4
-- Jupyter Notebook
-- Visual Studio Code
-- Google Gemini API
-- Git and GitHub
-- Pandas
-- NumPy
-- Scikit-learn
-- Matplotlib
+- `heldout_live_results.json`
+- `heldout_context_packages.json`
+- `heldout_preparation_summary.json`
+- `standardised_pilot_results.json`
+- `protocol_per_pr_comparison.csv`
+- `adaptive_context_package_sample.zip`
 
-## Project Structure
+Open `notebooks/03_reproducible_analysis.ipynb` (or the location where the notebook is committed) and run its cells. It verifies saved package hashes, dataset split, labels, confusion counts, pilot protocol stability, paired comparisons and hunk audits; regenerated files go to `outputs/reproducible_analysis/`. No live Gemini calls are needed. Numeric analysis was reproduced in an isolated Python 3.12.16 virtual environment without third-party packages; plotting requires matplotlib. Independent end-to-end installation and live execution in a clean Windows environment remain unverified.
 
-    adaptive-code-review/
-    ├── notebooks/
-    ├── src/
-    ├── outputs/
-    ├── repository_cache/
-    ├── SWRench/
-    ├── gemini_adapter.py
-    ├── requirements.txt
-    ├── .gitignore
-    └── README.md
+**Implementation:** `notebooks/02_repository_context_extraction.ipynb` records the development pipeline. The held-out preparation and inference scripts require the locally prepared benchmark, historical repository cache, archived development packages, feature normalisation data and relevant evaluation manifests. Review their inputs before executing them. Live use also requires authorised Gemini API access, locally configured credentials, model availability and sufficient quota; do not rerun just to regenerate the archived results.
 
-Downloaded repositories, credentials and unreviewed experimental outputs are excluded from version control.
+## Data and security
 
-## Installation
+Benchmark: https://github.com/ZZR0/SWRench; reference: https://arxiv.org/abs/2509.01494v1.
 
-Install Python 3.11 and Git.
+SWRench declares an MIT project licence; underlying source repositories and contributor material may have separate conditions. Keep API credentials, private environment files, downloaded repositories, raw prompts/responses and unreviewed evidence out of public source control. Share data and artefacts only within confirmed licence, provider and university permissions. Check Gemini API terms at https://ai.google.dev/gemini-api/terms. Keep authorised assessor access private where appropriate.
 
-Create a Python virtual environment and install the recorded dependencies:
+## Academic integrity and limitations
 
-    python -m pip install -r requirements.txt
-
-Configure a valid Gemini API key locally using an environment file. Never commit API credentials to GitHub.
-
-Obtain the SWRBench dataset from its original repository and prepare the historical repository cache.
-
-## Execution
-
-Open the project folder in Visual Studio Code.
-
-Select the configured Python environment.
-
-Open:
-
-    notebooks/02_repository_context_extraction.ipynb
-
-Execute the relevant notebook sections sequentially, beginning with environment verification and dataset preparation.
-
-Live API experiments require valid credentials, model availability and sufficient API quota.
-
-## Preliminary Experimental Results
-
-The matched pilot evaluation contains nine pull requests and 36 strategy-level observations.
-
-| Strategy | Accuracy | Precision | Recall | F1 Score |
-|---|---:|---:|---:|---:|
-| Diff Only | 66.67% | 66.67% | 50.00% | 57.14% |
-| Fixed Balanced | 88.89% | 80.00% | 100.00% | 88.89% |
-| Diff First | 55.56% | 50.00% | 25.00% | 33.33% |
-| Adaptive V2 | 44.44% | 33.33% | 25.00% | 28.57% |
-
-Fixed Balanced achieved the highest observed performance in the matched pilot evaluation. However, the small sample prevents strong generalisation.
-
-## Research Limitations
-
-- Limited pilot evaluation sample.
-- Potential LLM evaluator bias.
-- Incomplete independent manual validation.
-- Full held-out evaluation remains outstanding.
-- Adaptive heuristic weights require further investigation.
-- API availability and quota constraints.
-- Clean-environment reproducibility has not yet been independently confirmed.
-
-## Future Work
-
-- Larger held-out evaluation.
-- Independent human evaluation.
-- Adaptive context allocation refinement.
-- Ablation experiments.
-- Cross-model evaluation.
-- Automated reproducibility testing.
-
-## Academic Purpose
-
-This repository supports an MSc dissertation submitted to Ulster University.
-
-Third-party datasets and repositories remain subject to their respective licences.
-
-## Security
-
-API keys, private environment files and downloaded repository caches must not be committed or publicly distributed.
+ChatGPT assisted planning, coding, debugging, statistical analysis, interpretation, report drafting, revision and documentation. Gemini was used as the experimental reviewer and evaluator. Same-family evaluator bias, possible benchmark contamination, complete-case exclusions, PR-level rather than repository-disjoint splitting, absence of independent human assessment and absence of controlled component ablations limit the conclusions.

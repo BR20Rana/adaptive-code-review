@@ -1,0 +1,5 @@
+stage,left,right,n,both_correct,left_only_correct,right_only_correct,both_wrong,exact_McNemar_p
+pilot,fixed_balanced,adaptive_v2,9,4,4,0,1,0.125
+heldout,diff_only,adaptive_v2,198,87,24,23,64,1.0
+heldout,fixed_balanced,adaptive_v2,198,91,19,19,69,1.0
+heldout,diff_first,adaptive_v2,198,99,6,11,82,0.332305908203125
